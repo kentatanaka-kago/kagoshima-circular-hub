@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- __REPO_DIR__ は scripts/install-launchd.sh が実際のリポジトリパスに置換します。
+     このファイルを直接 ~/Library/LaunchAgents/ に置かないこと。 -->
 <plist version="1.0">
 <dict>
   <key>Label</key>
@@ -9,7 +11,7 @@
   <array>
     <string>/bin/zsh</string>
     <string>-lc</string>
-    <string>/Users/tanakakenta/kagoshima-circular-hub/scripts/run-note-queue.sh</string>
+    <string>__REPO_DIR__/scripts/run-note-queue.sh</string>
   </array>
 
   <!-- Poll the note draft queue every 5 minutes. The wrapper exits
@@ -20,9 +22,12 @@
   <key>RunAtLoad</key>
   <false/>
 
+  <key>WorkingDirectory</key>
+  <string>__REPO_DIR__</string>
+
   <key>StandardOutPath</key>
-  <string>/Users/tanakakenta/kagoshima-circular-hub/logs/note-queue.out.log</string>
+  <string>__REPO_DIR__/logs/note-queue.out.log</string>
   <key>StandardErrorPath</key>
-  <string>/Users/tanakakenta/kagoshima-circular-hub/logs/note-queue.err.log</string>
+  <string>__REPO_DIR__/logs/note-queue.err.log</string>
 </dict>
 </plist>
