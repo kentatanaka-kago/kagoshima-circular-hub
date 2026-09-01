@@ -10,6 +10,7 @@ import { createClient } from '@supabase/supabase-js';
 import { generateBlogPost } from '../src/lib/blog/generate';
 import { generateCoverImage } from '../src/lib/blog/cover-image';
 import { publishToNoteDraft } from '../src/lib/blog/note-publisher';
+import { describeApiError } from '../src/lib/blog/api-error';
 import type { Database, NewsArticle } from '../src/lib/database.types';
 
 function loadDotenv(file = '.env.local') {
@@ -54,7 +55,12 @@ async function main() {
   console.log(`Source: ${article.source_name} | ${article.source_url}`);
 
   console.log('\n1/3 Generating blog post (Claude Sonnet 4.5)…');
-  const post = await generateBlogPost(article);
+  let post: Awaited<ReturnType<typeof generateBlogPost>>;
+  try {
+    post = await generateBlogPost(article);
+  } catch (e) {
+    throw new Error(`ブログ本文の生成に失敗: ${describeApiError(e)}`);
+  }
   console.log(`  ✓ title: ${post.title.slice(0, 80)}`);
   console.log(`  ✓ body: ${post.body.length} chars`);
   console.log(`  ✓ hashtags: ${post.hashtags.join(' ')}`);
@@ -65,13 +71,18 @@ async function main() {
   let pngBuffer: Buffer | undefined;
   if (COVER) {
     console.log('\n2/3 Generating cover image (Nano Banana)…');
-    const cover = await generateCoverImage({
-      title: post.title,
-      tags: article.tags,
-      summary: article.ai_summary,
-    });
-    pngBuffer = cover.pngBuffer;
-    console.log(`  ✓ ${pngBuffer.length.toLocaleString()} bytes, model ${cover.model}`);
+    // カバー画像は必須ではない。ここで失敗しても下書き作成は続ける。
+    try {
+      const cover = await generateCoverImage({
+        title: post.title,
+        tags: article.tags,
+        summary: article.ai_summary,
+      });
+      pngBuffer = cover.pngBuffer;
+      console.log(`  ✓ ${pngBuffer.length.toLocaleString()} bytes, model ${cover.model}`);
+    } catch (e) {
+      console.warn(`  ⚠ カバー画像の生成に失敗（本文のみで続行）: ${describeApiError(e)}`);
+    }
   } else {
     console.log('\n2/3 Cover image skipped (default; pass --cover or BLOG_COVER=1 to enable)');
   }
